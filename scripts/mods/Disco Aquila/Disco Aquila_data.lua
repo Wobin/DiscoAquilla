@@ -50,13 +50,43 @@ local widgets = {
 			{
 				setting_id = "da_master_volume",
 				type = "numeric",
-				default_value = 80,
+				default_value = TrackOptions.DEFAULT_VOLUME,
 				range = { 1, 100 },
 				decimals_number = 0,
 			},
 		},
 	},
 }
+
+widgets[#widgets + 1] = {
+	setting_id = "da_debug",
+	type = "checkbox",
+	tooltip = "da_debug_desc",
+	default_value = false,
+}
+
+if get_mod("Astropath") then
+	widgets[#widgets + 1] = {
+		setting_id = "da_share_hear_others",
+		type = "checkbox",
+		tooltip = "da_share_hear_others_desc",
+		default_value = true,
+	}
+	widgets[#widgets + 1] = {
+		setting_id = "da_share_max_download_mb",
+		type = "numeric",
+		tooltip = "da_share_max_download_mb_desc",
+		default_value = TrackOptions.DEFAULT_DOWNLOAD_MB,
+		range = { TrackOptions.MIN_DOWNLOAD_MB, TrackOptions.MAX_DOWNLOAD_MB },
+		decimals_number = 0,
+	}
+	widgets[#widgets + 1] = {
+		setting_id = "da_share_announce",
+		type = "checkbox",
+		tooltip = "da_share_announce_desc",
+		default_value = true,
+	}
+end
 
 if #tracks > 0 then
 	widgets[#widgets + 1] = TrackOptions.build_widgets(tracks)

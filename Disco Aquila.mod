@@ -8,5 +8,12 @@ return {
 			mod_localization = "Disco Aquila/scripts/mods/Disco Aquila/Disco Aquila_localization",
 		})
 	end,
+	 load_after = {
+    "SimpleAudio",
+    "Astropath",
+  },
+  require = {
+"SimpleAudio",
+  },
 	packages = {},
 }

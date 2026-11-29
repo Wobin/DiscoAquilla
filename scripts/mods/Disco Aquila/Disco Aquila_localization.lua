@@ -80,6 +80,30 @@ local localizations = {
   da_suppress_game_music_desc = {
     en = "Mutes the game's own music (not other sound) while a drone disco is running, then restores it"
   },
+  da_share_hear_others = {
+    en = "Play other players' tracks",
+  },
+  da_share_hear_others_desc = {
+    en = "When another player deploys a Nuncio-Aquila, play the track, BPM and light colours that player's Disco Aquila picked. Requires Astropath.",
+  },
+  da_share_max_download_mb = {
+    en = "Maximum download size (MB)",
+  },
+  da_share_max_download_mb_desc = {
+    en = "Tracks from other players larger than this are not downloaded. Their drones keep that player's lights and BPM and play one of your tracks instead. Tracks you already have play at any size.",
+  },
+  da_share_announce = {
+    en = "Share my track",
+  },
+  da_share_announce_desc = {
+    en = "Announce the track picked for your next Nuncio-Aquila, with its BPM and light colours, to other players with Astropath, and send the track to players who do not have it.",
+  },
+  da_debug = {
+    en = "Debug messages",
+  },
+  da_debug_desc = {
+    en = "Show messages in chat about track sharing and about what each Nuncio-Aquila plays. The messages are also written to the log.",
+  },
   Brasso = {
     en = "Brasso"
   },

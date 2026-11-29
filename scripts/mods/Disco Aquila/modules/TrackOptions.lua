@@ -10,10 +10,38 @@ local AUDIO_DIR = "mods/Disco Aquila/audio/"
 
 local DEFAULT_VOLUME = 80
 local DEFAULT_BPM = 100
+local MIN_BPM = 50
+local MAX_BPM = 200
 local DEFAULT_COLOUR = { 255, 255, 0, 0 }
+local SONG_DURATION = 20
+local MIN_DOWNLOAD_MB = 1
+local MAX_DOWNLOAD_MB = 8
+local DEFAULT_DOWNLOAD_MB = 8
+local LIGHT_FIXED = "fixed"
+local SUFFIX_VOLUME = "_volume"
+local SUFFIX_BPM = "_bpm"
+local SUFFIX_LIGHT_MODE = "_light_mode"
+local SUFFIX_COLOUR_ONE = "_colour_one"
+local SUFFIX_COLOUR_TWO = "_colour_two"
 
 M.EXTENSIONS = EXTENSIONS
 M.AUDIO_DIR = AUDIO_DIR
+M.DEFAULT_VOLUME = DEFAULT_VOLUME
+M.DEFAULT_BPM = DEFAULT_BPM
+M.MIN_BPM = MIN_BPM
+M.MAX_BPM = MAX_BPM
+M.DEFAULT_COLOUR = DEFAULT_COLOUR
+M.SONG_DURATION = SONG_DURATION
+M.MIN_DOWNLOAD_MB = MIN_DOWNLOAD_MB
+M.MAX_DOWNLOAD_MB = MAX_DOWNLOAD_MB
+M.DEFAULT_DOWNLOAD_MB = DEFAULT_DOWNLOAD_MB
+M.LIGHT_FIXED = LIGHT_FIXED
+M.SUFFIX_VOLUME = SUFFIX_VOLUME
+M.SUFFIX_BPM = SUFFIX_BPM
+M.SUFFIX_LIGHT_MODE = SUFFIX_LIGHT_MODE
+M.SUFFIX_COLOUR_ONE = SUFFIX_COLOUR_ONE
+M.SUFFIX_COLOUR_TWO = SUFFIX_COLOUR_TWO
+M.SETTING_SUFFIXES = { SUFFIX_VOLUME, SUFFIX_BPM, SUFFIX_LIGHT_MODE, SUFFIX_COLOUR_ONE, SUFFIX_COLOUR_TWO }
 
 M.basename = function(path)
 	return string.match(path, "[^/\\]+$") or path
@@ -49,6 +77,7 @@ M.id_for = function(name)
 end
 
 local function scan_failed(reason)
+	reason = string.gsub(tostring(reason), "%%", "")
 	M.scan_error = reason
 	mod:info("%s", "No tracks loaded: " .. reason)
 end
@@ -120,12 +149,15 @@ local function to_channels(rgb)
 end
 
 local function to_rgb(channels)
-	if type(channels) ~= "table" or #channels < 4 then
-		return { r = 0, g = 0, b = 0 }
+	if type(channels) ~= "table" or #channels < 4 or not (tonumber(channels[2]) and tonumber(channels[3]) and tonumber(channels[4])) then
+		channels = DEFAULT_COLOUR
 	end
 
-	return { r = channels[2] / 255, g = channels[3] / 255, b = channels[4] / 255 }
+	return { r = tonumber(channels[2]) / 255, g = tonumber(channels[3]) / 255, b = tonumber(channels[4]) / 255 }
 end
+
+M.to_channels = to_channels
+M.to_rgb = to_rgb
 
 M.migrate = function(tracks)
 	local old = mod:get("da_song_settings")
@@ -142,36 +174,36 @@ M.migrate = function(tracks)
 		if type(s) == "table" then
 			local id = track.id
 
-			if mod:get(id .. "_volume") == nil and tonumber(s.volume) then
-				mod:set(id .. "_volume", tonumber(s.volume))
+			if mod:get(id .. SUFFIX_VOLUME) == nil and tonumber(s.volume) then
+				mod:set(id .. SUFFIX_VOLUME, tonumber(s.volume))
 				moved = moved + 1
 			end
 
-			if mod:get(id .. "_bpm") == nil and tonumber(s.bpm) then
-				mod:set(id .. "_bpm", tonumber(s.bpm))
+			if mod:get(id .. SUFFIX_BPM) == nil and tonumber(s.bpm) then
+				mod:set(id .. SUFFIX_BPM, tonumber(s.bpm))
 			end
 
-			if mod:get(id .. "_light_mode") == nil then
+			if mod:get(id .. SUFFIX_LIGHT_MODE) == nil then
 				if s.random_rainbow then
-					mod:set(id .. "_light_mode", "rainbow")
+					mod:set(id .. SUFFIX_LIGHT_MODE, "rainbow")
 				else
-					mod:set(id .. "_light_mode", "fixed")
+					mod:set(id .. SUFFIX_LIGHT_MODE, LIGHT_FIXED)
 				end
 			end
 
-			if mod:get(id .. "_colour_one") == nil then
+			if mod:get(id .. SUFFIX_COLOUR_ONE) == nil then
 				local c = to_channels(s.colour_one)
 
 				if c then
-					mod:set(id .. "_colour_one", c)
+					mod:set(id .. SUFFIX_COLOUR_ONE, c)
 				end
 			end
 
-			if mod:get(id .. "_colour_two") == nil then
+			if mod:get(id .. SUFFIX_COLOUR_TWO) == nil then
 				local c = to_channels(s.colour_two)
 
 				if c then
-					mod:set(id .. "_colour_two", c)
+					mod:set(id .. SUFFIX_COLOUR_TWO, c)
 				end
 			end
 		end
@@ -189,11 +221,11 @@ M.sync = function(tracks)
 		local id = track.id
 
 		out[track.name] = {
-			volume = mod:get(id .. "_volume") or DEFAULT_VOLUME,
-			bpm = mod:get(id .. "_bpm") or DEFAULT_BPM,
-			random_rainbow = mod:get(id .. "_light_mode") ~= "fixed",
-			colour_one = to_rgb(mod:get(id .. "_colour_one")),
-			colour_two = to_rgb(mod:get(id .. "_colour_two")),
+			volume = mod:get(id .. SUFFIX_VOLUME) or DEFAULT_VOLUME,
+			bpm = mod:get(id .. SUFFIX_BPM) or DEFAULT_BPM,
+			random_rainbow = mod:get(id .. SUFFIX_LIGHT_MODE) ~= LIGHT_FIXED,
+			colour_one = to_rgb(mod:get(id .. SUFFIX_COLOUR_ONE)),
+			colour_two = to_rgb(mod:get(id .. SUFFIX_COLOUR_TWO)),
 		}
 	end
 
@@ -218,7 +250,7 @@ M.build_widgets = function(tracks)
 			localize = false,
 			sub_widgets = {
 				{
-					setting_id = id .. "_volume",
+					setting_id = id .. SUFFIX_VOLUME,
 					type = "numeric",
 					title = "da_song_volume",
 					localize = true,
@@ -227,16 +259,16 @@ M.build_widgets = function(tracks)
 					decimals_number = 0,
 				},
 				{
-					setting_id = id .. "_bpm",
+					setting_id = id .. SUFFIX_BPM,
 					type = "numeric",
 					title = "da_song_bpm",
 					localize = true,
 					default_value = DEFAULT_BPM,
-					range = { 50, 200 },
+					range = { MIN_BPM, MAX_BPM },
 					decimals_number = 0,
 				},
 				{
-					setting_id = id .. "_light_mode",
+					setting_id = id .. SUFFIX_LIGHT_MODE,
 					type = "dropdown",
 					title = "da_random_lights",
 					tooltip = "da_random_light_desc",
@@ -244,11 +276,11 @@ M.build_widgets = function(tracks)
 					default_value = "rainbow",
 					options = {
 						{ text = "da_lights_rainbow", value = "rainbow", show_widgets = {} },
-						{ text = "da_lights_fixed", value = "fixed", show_widgets = { 1, 2 } },
+						{ text = "da_lights_fixed", value = LIGHT_FIXED, show_widgets = { 1, 2 } },
 					},
 					sub_widgets = {
 						{
-							setting_id = id .. "_colour_one",
+							setting_id = id .. SUFFIX_COLOUR_ONE,
 							type = "color",
 							title = "da_light_one",
 							localize = true,
@@ -256,7 +288,7 @@ M.build_widgets = function(tracks)
 							has_alpha = false,
 						},
 						{
-							setting_id = id .. "_colour_two",
+							setting_id = id .. SUFFIX_COLOUR_TWO,
 							type = "color",
 							title = "da_light_two",
 							localize = true,
